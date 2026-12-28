@@ -294,3 +294,43 @@ Thanks to everyone who has contributed to Talorys:
 ## License
 
 [MIT](LICENSE)
+
+
+## Webhooks
+
+Configure outbound webhooks to your systems.
+
+### Manage via API
+```bash
+# List
+curl /api/v1/webhooks
+
+# Create
+curl -X POST /api/v1/webhooks \
+  -d '{"url":"https://hooks.yourapp.com/repo","events":["item.created","item.updated"]}'
+
+# Test (sends a ping)
+curl -X POST /api/v1/webhooks/{id}/test
+```
+
+### Event Payload
+```json
+{
+  "event": "item.created",
+  "timestamp": "2026-01-15T10:30:00Z",
+  "data": { "id": 42, "name": "New Item" },
+  "signature": "sha256=abc123..."
+}
+```
+
+### Verify signature
+```python
+import hmac, hashlib
+expected = hmac.new(secret, payload, hashlib.sha256).hexdigest()
+assert hmac.compare_digest(expected, received_signature)
+```
+
+### Delivery
+- At-least-once (3 retries with exponential backoff)
+- 5-second timeout per attempt
+- Deleted after 3 days if still failing
